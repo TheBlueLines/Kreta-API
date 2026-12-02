@@ -5,11 +5,11 @@ namespace TTMC.Kréta
 	public class GlobalApi
 	{
 		private HttpClient client;
-		public GlobalApi(string domain = "e-kreta.hu")
+		public GlobalApi(string baseAddress = "https://kretaglobalapi.e-kreta.hu")
 		{
 			client = new()
 			{
-				BaseAddress = new($"https://kretaglobalapi.{domain}")
+				BaseAddress = new(baseAddress)
 			};
 		}
 		public List<Institute> GetInstitutes()

@@ -6,11 +6,11 @@ namespace TTMC.Kréta
 	public class EAdminApi
 	{
 		private HttpClient client;
-		public EAdminApi(string accessToken, string domain = "e-kreta.hu")
+		public EAdminApi(string accessToken, string baseAddress = "https://eugyintezes.e-kreta.hu")
 		{
 			client = new()
 			{
-				BaseAddress = new($"https://eugyintezes.{domain}")
+				BaseAddress = new(baseAddress)
 			};
 			client.DefaultRequestHeaders.Add("X-Uzenet-Lokalizacio", "hu-HU");
 			client.DefaultRequestHeaders.Authorization = new("Bearer", accessToken);

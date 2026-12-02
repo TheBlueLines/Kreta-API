@@ -7,11 +7,12 @@ namespace TTMC.Kréta
 	public class MobileApi
 	{
 		private HttpClient client;
-		public MobileApi(string instituteCode, string accessToken, string? apiKey = "21ff6c25-d1da-4a68-a811-c881a6057463", string domain = "e-kreta.hu")
+		public MobileApi(string instituteCode, string accessToken, string? apiKey = "21ff6c25-d1da-4a68-a811-c881a6057463", string baseAddress = "https://{instituteCode}.e-kreta.hu")
 		{
+			baseAddress = baseAddress.Replace("{instituteCode}", instituteCode);
 			client = new()
 			{
-				BaseAddress = new($"https://{instituteCode}.{domain}")
+				BaseAddress = new(baseAddress)
 			};
 			if (!string.IsNullOrEmpty(apiKey))
 			{
@@ -32,6 +33,11 @@ namespace TTMC.Kréta
 		public HttpContent downloadAttachment(string uid)
 		{
 			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/sajat/Csatolmany/{uid}").Result;
+			return resp.Content;
+		}
+		public HttpContent downloadDigitalCertificationDocumentation(long documentId)
+		{
+			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/documents/digitalisbizonyitvanyok/{documentId}/file").Result;
 			return resp.Content;
 		}
 		public List<AnnouncedTest> GetAnnouncedTests(DateTime? fromDate = null, DateTime? toDate = null)
@@ -68,6 +74,11 @@ namespace TTMC.Kréta
 				return check;
 			}
 			throw new(text);
+		}
+		public List<DigitalCertification> GetDigitalCertifications()
+		{
+			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/documents/digitalisbizonyitvanyok").Result;
+			return Deserialize<List<DigitalCertification>>(resp);
 		}
 		public List<Evaluation> GetEvaluations(DateTime? fromDate = null, DateTime? toDate = null)
 		{
@@ -106,23 +117,43 @@ namespace TTMC.Kréta
 		}
 		public List<Lesson> GetLessons(DateTime? fromDate = null, DateTime? toDate = null)
 		{
-			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/Sajat/OrarendElem" + BuildQuery(fromDate, toDate)).Result;
+			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/sajat/OrarendElemek" + BuildQuery(fromDate, toDate)).Result;
 			return Deserialize<List<Lesson>>(resp);
+		}
+		public List<NepEvent> GetNepEvents()
+		{
+			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/Nep/Programok").Result;
+			return Deserialize<List<NepEvent>>(resp);
 		}
 		public List<Note> GetNotes(DateTime? fromDate = null, DateTime? toDate = null)
 		{
-			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/Feljegyzesek" + BuildQuery(fromDate, toDate)).Result;
+			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/sajat/Feljegyzesek" + BuildQuery(fromDate, toDate)).Result;
 			return Deserialize<List<Note>>(resp);
 		}
 		public List<NoticeBoardItem> GetNoticeBoardItems()
 		{
-			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/FaliujsagElemek").Result;
+			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/sajat/FaliujsagElemek").Result;
 			return Deserialize<List<NoticeBoardItem>>(resp);
 		}
 		public List<Omission> GetOmissions(DateTime? fromDate = null, DateTime? toDate = null)
 		{
-			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/Mulasztasok" + BuildQuery(fromDate, toDate)).Result;
+			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/sajat/Mulasztasok" + BuildQuery(fromDate, toDate)).Result;
 			return Deserialize<List<Omission>>(resp);
+		}
+		public Questionnaires GetQuestionnaires()
+		{
+			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/Pedter/Kerdoivek").Result;
+			return Deserialize<Questionnaires>(resp);
+		}
+		public bool GetRegistrationEnabled()
+		{
+			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/TargyiEszkoz/IsRegisztracioEngedelyezett").Result;
+			string text = resp.Content.ReadAsStringAsync().Result;
+			if (resp.StatusCode == HttpStatusCode.OK && bool.TryParse(text, out bool check))
+			{
+				return check;
+			}
+			throw new(text);
 		}
 		public HttpContent GetRegistrationState()
 		{
@@ -144,6 +175,16 @@ namespace TTMC.Kréta
 			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/sajat/Ertekelesek/Atlagok/TantargyiAtlagok?oktatasiNevelesiFeladatUid={uid}").Result;
 			return Deserialize<List<SubjectAverage>>(resp);
 		}
+		public StudentExtraData GetStudentExtraData()
+		{
+			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/sajat/TanuloAdatlap/TovabbiAdatok").Result;
+			return Deserialize<StudentExtraData>(resp);
+		}
+		public StudyKit GetStudyKit()
+		{
+			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/Sajat/Tanszercsomag").Result;
+			return Deserialize<StudyKit>(resp);
+		}
 		public TeszekRegistration getTeszekRegistration()
 		{
 			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/TargyiEszkoz/Regisztracio").Result;
@@ -153,6 +194,11 @@ namespace TTMC.Kréta
 		{
 			HttpResponseMessage resp = client.GetAsync($"/ellenorzo/v3/sajat/Intezmenyek/Hetirendek/Orarendi?orarendElemKezdoNapDatuma={fromDate.ToString("s")}&orarendElemVegNapDatuma={toDate.ToString("s")}").Result;
 			return Deserialize<List<TimeTableWeek>>(resp);
+		}
+		public HttpContent postAppUsage()
+		{
+			HttpResponseMessage resp = client.PostAsync($"/ellenorzo/v3/profil/aktiv", null).Result;
+			return resp.Content;
 		}
 		public HttpContent postBankAccountNumber(BankAccountNumberPost bankAccountNumber)
 		{
@@ -170,6 +216,17 @@ namespace TTMC.Kréta
 		public HttpContent postCovidForm()
 		{
 			HttpResponseMessage resp = client.PostAsync($"/ellenorzo/v3/Bejelentes/Covid", null).Result;
+			return resp.Content;
+		}
+		public HttpContent postEmailVerification()
+		{
+			HttpResponseMessage resp = client.PostAsync($"/ellenorzo/v3/sajat/Email/Megerosites", null).Result;
+			return resp.Content;
+		}
+		public HttpContent postQuestionnaire(QuestionnairePost questionnairePost)
+		{
+			JsonContent jsonContent = JsonContent.Create(questionnairePost, options: Engine.jsonSerializerOptions);
+			HttpResponseMessage resp = client.PostAsync($"/ellenorzo/v3/Pedter/Kerdoiv", jsonContent).Result;
 			return resp.Content;
 		}
 		public HttpContent postReservation(string uid)
@@ -194,6 +251,12 @@ namespace TTMC.Kréta
 			JsonContent jsonContent = JsonContent.Create(lepEventGuardianPermissionPost, options: Engine.jsonSerializerOptions);
 			HttpResponseMessage resp = client.PostAsync($"/ellenorzo/v3/Lep/Eloadasok/GondviseloEngedelyezes", jsonContent).Result;
 			return resp.Content.ReadAsStringAsync().Result;
+		}
+		public HttpContent updateNepEventPermission(NepEventGuardianPermissionPost nepEventGuardianPermissionPost)
+		{
+			JsonContent jsonContent = JsonContent.Create(nepEventGuardianPermissionPost, options: Engine.jsonSerializerOptions);
+			HttpResponseMessage resp = client.PostAsync($"/ellenorzo/v3/Nep/Programok/GondviseloEngedelyezes", jsonContent).Result;
+			return resp.Content;
 		}
 		private T Deserialize<T>(HttpResponseMessage response)
 		{

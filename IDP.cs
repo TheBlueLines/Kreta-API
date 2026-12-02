@@ -5,13 +5,14 @@ namespace TTMC.Kréta
 	public class IDP
 	{
 		private HttpClient client;
-		public IDP(string domain = "e-kreta.hu")
+		public IDP(string baseAddress = "https://idp.e-kreta.hu")
 		{
 			client = new()
 			{
-				BaseAddress = new($"https://idp.{domain}")
+				BaseAddress = new(baseAddress)
 			};
 		}
+		/*
 		public Authentication Login(string instituteCode, string username, string password)
 		{
 			AuthorizationPolicy authorizationPolicy = new(GetNonce(), instituteCode, username);
@@ -33,6 +34,7 @@ namespace TTMC.Kréta
 			string json = resp.Content.ReadAsStringAsync().Result;
 			return Deserialize<Authentication>(json);
 		}
+		*/
 		public string GetNonce()
 		{
 			return client.GetStringAsync("/nonce").Result;
@@ -47,9 +49,9 @@ namespace TTMC.Kréta
 					throw new Exception(exception.Message);
 				}
 				Error? error = JsonSerializer.Deserialize<Error>(text);
-				if (error != null && !string.IsNullOrEmpty(error.error_description))
+				if (error != null && !string.IsNullOrEmpty(error.error))
 				{
-					throw new Exception(error.error_description);
+					throw new Exception(string.IsNullOrEmpty(error.error_description) ? error.error : $"{error.error} ({error.error_description})");
 				}
 			}
 			T? nzx = JsonSerializer.Deserialize<T>(text);
