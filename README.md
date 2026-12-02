@@ -18,6 +18,10 @@ IDP idp = new IDP();
 ```csharp
 Authentication authentication = idp.Login(string instituteCode, string username, string password);
 ```
+If the account has two-factor authentication enabled, pass the current code as well:
+```csharp
+Authentication authentication = idp.Login(string instituteCode, string username, string password, string twoFactorCode);
+```
 ### refresh Token
 ```csharp
 Authentication authentication = idp.RefreshToken(string instituteCode, string refreshToken);
